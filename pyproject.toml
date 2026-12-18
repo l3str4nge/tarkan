@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tarkan"
+version = "0.1.0"
+description = "Build and run sandboxed AI agents on Agent Substrate from config blocks"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+tarkan = "tarkan.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tarkan"]

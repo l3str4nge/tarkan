@@ -1,0 +1,12 @@
+# tarkan settings for this server. No tokens here: they live only in
+# Kubernetes Secrets.
+
+# Registry that agent images are pushed to and the cluster pulls from.
+registry: localhost:5001
+
+# Pods that host the agents. One worker can host several agents, as long as
+# they fit in its cpu and memory together. All workers must fit in the server's RAM.
+workers:
+  replicas: 3
+  cpu: "3"
+  memory: 6656Mi

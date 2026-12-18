@@ -18,6 +18,7 @@ CLUSTER=tarkan
 TARKAN_HOME=${TARKAN_HOME:-$HOME/.tarkan}
 VAR=$TARKAN_HOME/var
 SUBSTRATE=$VAR/substrate
+SOURCE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 BIN=${TARKAN_BIN:-$HOME/.local/bin}
 ROLLOUT_TIMEOUT=${TARKAN_ROLLOUT_TIMEOUT:-20m}   # slow networks need far more than 60s
 
@@ -46,7 +47,7 @@ check_requirements() {
 
   [[ $(uname -s) == Linux ]] || die "tarkan runs on a Linux server, this is $(uname -s)"
 
-  for cmd in git docker go kubectl; do
+  for cmd in git docker go kubectl python3; do
     if command -v "$cmd" >/dev/null; then ok "$cmd"; else need "$cmd"; fi
   done
 
@@ -56,6 +57,11 @@ check_requirements() {
   if command -v go >/dev/null; then
     go_minor=$(go env GOVERSION | sed -nE 's/^go1\.([0-9]+).*/\1/p')
     [[ ${go_minor:-0} -ge 27 ]] || need "Go 1.27 or newer (found $(go env GOVERSION))"
+  fi
+  # Ubuntu ships python3 without the venv module.
+  if command -v python3 >/dev/null; then
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || need "Python 3.11 or newer"
+    python3 -c 'import venv, ensurepip' 2>/dev/null || need "python3-venv (sudo apt install python3-venv)"
   fi
   # Without KVM substrate silently installs with no microVM support.
   if [[ -e /dev/kvm ]]; then ok "/dev/kvm"; else need "/dev/kvm (virtualization enabled in BIOS?)"; fi
@@ -130,6 +136,20 @@ install_tools() {
   esac
 }
 
+install_cli() {
+  step "tarkan CLI"
+  if [[ ! -f $SOURCE/pyproject.toml ]]; then
+    warn "skipped: run install.sh from a clone of the tarkan repo to get the CLI"
+    return
+  fi
+  [[ -x $VAR/venv/bin/pip ]] || python3 -m venv "$VAR/venv"
+  # Editable: after a git pull the CLI is up to date without reinstalling.
+  "$VAR/venv/bin/pip" install -q --disable-pip-version-check -e "$SOURCE"
+  ln -sf "$VAR/venv/bin/tarkan" "$BIN/tarkan"
+  ok "$BIN/tarkan"
+  TARKAN_HOME=$TARKAN_HOME "$BIN/tarkan" init
+}
+
 RECREATE=0
 case ${1:-} in
   "") ;;
@@ -145,6 +165,7 @@ fetch_substrate
 create_cluster
 install_substrate
 install_tools
+install_cli
 
 step "Done"
 echo "  To use this cluster in your shell:"
