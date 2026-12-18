@@ -1,0 +1,9 @@
+# Generated or local-only
+bin/tarkan
+state/
+logs/
+generated/
+projects/*/src/
+.env
+*.env
+.DS_Store
